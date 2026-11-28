@@ -272,3 +272,165 @@ void HeistGame::loadGameData(const string& filename) {
     }
     file.close();
 }
+
+void HeistGame::displayIntro() const {
+    cout << "=========================================================\n";
+    cout << "             THE LOCKER HEIST - INVESTIGATION            \n";
+    cout << "=========================================================\n";
+    cout << "Uncover the 7-letter Word 1 (Locations), 8-letter Word 2 \n";
+    cout << "(Characters), and identify the Culprit in " << MAX_TURNS << " turns!\n";
+    cout << "=========================================================\n";
+}
+
+void HeistGame::searchLocation(int index) {
+    if (index < 0 || index >= TOTAL_LOCATIONS) {
+        cout << "Invalid location selection!\n";
+        return;
+    }
+    if (locations[index]->isInspected()) {
+        cout << "You already searched " << locations[index]->getName() << "!\n";
+        return;
+    }
+
+    locations[index]->setInspected(true);
+    char letter = locations[index]->getHiddenLetter();
+    int pos = locations[index]->getLetterPosition();
+    notebook.recordLocationClue(letter, pos);
+    turnsRemaining--;
+
+    cout << "\n>>> Searched " << locations[index]->getName() << "!\n";
+    cout << ">>> Found Word 1 Letter '" << letter << "' at Position " << pos << "!\n";
+}
+
+void HeistGame::questionCharacter(int index) {
+    if (index < 0 || index >= TOTAL_CHARACTERS) {
+        cout << "Invalid character selection!\n";
+        return;
+    }
+    if (characters[index]->isInspected()) {
+        cout << "You already questioned " << characters[index]->getName() << "!\n";
+        return;
+    }
+
+    characters[index]->setInspected(true);
+    turnsRemaining--;
+
+    cout << "\n>>> Questioned " << characters[index]->getName()
+         << " (" << characters[index]->getRole() << ")!\n";
+
+    int pos = characters[index]->getLetterPosition();
+    if (pos > 0) {
+        char letter = characters[index]->getHiddenLetter();
+        notebook.recordCharacterClue(letter, pos);
+        cout << ">>> Found Word 2 Letter '" << letter << "' at Position " << pos << "!\n";
+    } else {
+        cout << ">>> As Lead Detective, they have no hidden clue letter.\n";
+    }
+}
+
+void HeistGame::viewAllEntities() const {
+    cout << "\n--- MANSION LOCATIONS ---\n";
+    for (int i = 0; i < TOTAL_LOCATIONS; i++) {
+        Entity* ptr = locations[i];
+        cout << (i + 1) << ". ";
+        ptr->displayDetails();
+    }
+
+    cout << "\n--- CHARACTER ROSTER ---\n";
+    for (int i = 0; i < TOTAL_CHARACTERS; i++) {
+        Entity* ptr = characters[i];
+        cout << (i + 1) << ". ";
+        ptr->displayDetails();
+    }
+}
+
+void HeistGame::makeFinalAccusation() {
+    if (notebook.getCluesFoundCount() < 15) {
+        cout << "\n[NOTE] You have collected " << notebook.getCluesFoundCount()
+             << "/15 clues. Guessing early carries high risk!\n";
+    }
+
+    string guessW1, guessW2, guessRole;
+    cout << "\n================ FINAL ACCUSATION ================\n";
+    cout << "Enter 7-letter Word 1 (Locations): ";
+    cin >> guessW1;
+    cout << "Enter 8-letter Word 2 (Characters): ";
+    cin >> guessW2;
+    cout << "Enter Culprit Role (e.g. Guard, Servant, Child, Partner_1, Partner_2, PA, Cook): ";
+    cin >> guessRole;
+
+    gameOver = true;
+    if (toUpperCase(guessW1) == secretWord1 &&
+        toUpperCase(guessW2) == secretWord2 &&
+        toUpperCase(guessRole) == toUpperCase(culpritRole)) {
+        gameWon = true;
+        cout << "\n*** CASE SOLVED! You exposed " << culpritRole << " and cracked the heist! ***\n";
+    } else {
+        gameWon = false;
+        cout << "\n*** CASE FAILED! Wrong accusation — the culprit escaped! ***\n";
+        cout << "True Solution -> Word 1: " << secretWord1
+             << " | Word 2: " << secretWord2
+             << " | Culprit: " << culpritRole << "\n";
+    }
+}
+
+void HeistGame::run() {
+    displayIntro();
+
+    while (!gameOver && turnsRemaining > 0) {
+        notebook.displayNotebook();
+        cout << "Turns Remaining: " << turnsRemaining << "\n";
+        cout << "1. Search a Location (7 locations)\n"
+             << "2. Question a Character (9 characters)\n"
+             << "3. View All Locations & Characters\n"
+             << "4. Make Final Accusation\n"
+             << "5. Quit Investigation\n"
+             << "Choose action: ";
+
+        int choice;
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Invalid input. Please enter 1-5.\n";
+            continue;
+        }
+
+        if (choice == 1) {
+            for (int i = 0; i < TOTAL_LOCATIONS; i++) {
+                cout << (i + 1) << ". " << locations[i]->getName()
+                     << (locations[i]->isInspected() ? " [SEARCHED]" : "") << "\n";
+            }
+            cout << "Select location (1-" << TOTAL_LOCATIONS << "): ";
+            int idx;
+            cin >> idx;
+            searchLocation(idx - 1);
+        } else if (choice == 2) {
+            for (int i = 0; i < TOTAL_CHARACTERS; i++) {
+                cout << (i + 1) << ". " << characters[i]->getRole()
+                     << " (" << characters[i]->getName() << ")"
+                     << (characters[i]->isInspected() ? " [QUESTIONED]" : "") << "\n";
+            }
+            cout << "Select character (1-" << TOTAL_CHARACTERS << "): ";
+            int idx;
+            cin >> idx;
+            questionCharacter(idx - 1);
+        } else if (choice == 3) {
+            viewAllEntities();
+        } else if (choice == 4) {
+            makeFinalAccusation();
+        } else if (choice == 5) {
+            cout << "Exiting investigation...\n";
+            break;
+        } else {
+            cout << "Invalid menu option.\n";
+        }
+    }
+
+    if (!gameOver && turnsRemaining <= 0) {
+        cout << "\nOut of turns! The culprit slipped away.\n";
+        cout << "Solution -> Word 1: " << secretWord1
+             << " | Word 2: " << secretWord2
+             << " | Culprit: " << culpritRole << "\n";
+    }
+}
+
