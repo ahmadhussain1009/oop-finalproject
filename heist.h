@@ -80,6 +80,32 @@ public:
 
     void displayDetails() const override;
 };
+
+class Character : public Entity {
+private:
+    string role;
+    string nationality;
+    char hiddenLetter;
+    int letterPosition;
+    bool isSuspect;
+    bool isCulprit;
+
+public:
+    Character();
+    Character(const string& role, const string& fullName, const string& nat, const string& desc, bool suspect);
+
+    void setClue(char letter, int pos);
+    void setCulprit(bool culprit);
+    string getRole() const;
+    string getNationality() const;
+    char getHiddenLetter() const;
+    int getLetterPosition() const;
+    bool getIsSuspect() const;
+    bool getCulprit() const;
+
+    void displayDetails() const override;
+};
+
 class ClueNotebook {
 private:
     char discoveredWord1[WORD1_LEN];
@@ -93,6 +119,35 @@ public:
     void recordCharacterClue(char letter, int position);
     void displayNotebook() const;
     int getCluesFoundCount() const;
+};
+
+class HeistGame {
+private:
+    string secretWord1;
+    string secretWord2;
+    string culpritRole;
+    Location* locations[TOTAL_LOCATIONS];
+    Character* characters[TOTAL_CHARACTERS];
+    ClueNotebook notebook;
+    int turnsRemaining;
+    bool gameOver;
+    bool gameWon;
+
+    void loadGameData(const string& filename);
+    string toUpperCase(const string& str) const;
+    Location* findLocationByName(const string& locName);
+    Character* findCharacterByRole(const string& roleName);
+
+public:
+    HeistGame(const string& dataFile);
+    ~HeistGame();
+
+    void displayIntro() const;
+    void searchLocation(int index);
+    void questionCharacter(int index);
+    void viewAllEntities() const;
+    void makeFinalAccusation();
+    void run();
 };
 
 #endif
